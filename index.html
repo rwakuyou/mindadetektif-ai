@@ -1,0 +1,2580 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindaDetektif AI — Detective Learning Portal</title>
+  <!-- Tailwind CSS CDN for responsive styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js CDN for Offline Browser OCR Fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, #dff2fe 0%, #cbe8fc 52%, #e8f5e9 100%);
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --border-col: rgba(56, 189, 248, 0.38);
+      --accent: #0284c7;
+      --accent-soft: #bae6fd;
+      --text-main: #0f2942;
+      --text-muted: #3b698a;
+    }
+
+    body[data-theme="garden"] {
+      --bg-grad: linear-gradient(135deg, #dff2fe 0%, #d8f3dc 55%, #e0f7fa 100%);
+      --accent: #0284c7;
+      --accent-soft: #bae6fd;
+    }
+
+    body[data-theme="pink"] {
+      --bg-grad: linear-gradient(135deg, #e0f2fe 0%, #fce7f3 55%, #ede9fe 100%);
+      --accent: #2563eb;
+      --accent-soft: #fbcfe8;
+    }
+
+    body[data-theme="science"] {
+      --bg-grad: linear-gradient(135deg, #dbeafe 0%, #cffafe 55%, #e0e7ff 100%);
+      --accent: #0369a1;
+      --accent-soft: #a5f3fc;
+    }
+
+    body[data-theme="history"] {
+      --bg-grad: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 58%, #e2e8f0 100%);
+      --accent: #1d4ed8;
+      --accent-soft: #fde68a;
+    }
+
+    body[data-theme="detective"] {
+      --bg-grad: linear-gradient(135deg, #cfe8fc 0%, #bfdbfe 55%, #dbeafe 100%);
+      --accent: #0284c7;
+      --accent-soft: #93c5fd;
+    }
+
+    body {
+      background: var(--bg-grad);
+      color: var(--text-main);
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      transition: background 0.45s ease;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-col);
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(15, 41, 66, 0.08);
+    }
+
+    .floating-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .floating-item {
+      position: absolute;
+      opacity: 0.22;
+      animation: floatSlow 9s ease-in-out infinite;
+      user-select: none;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-14px) rotate(6deg); }
+    }
+
+    @keyframes cartoonBob {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.02); }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+
+    .cartoon-bob {
+      animation: cartoonBob 3.2s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    .scan-pulse {
+      animation: pulseRing 1.5s ease-in-out infinite;
+    }
+
+    .role-btn.active, .tab-btn.active, .filter-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .dropzone-active {
+      border-color: #0284c7 !important;
+      background-color: #e0f2fe !important;
+    }
+
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body data-theme="garden">
+  <!-- Decorative Pastel World Layer -->
+  <div id="floatingLayer" class="floating-layer" aria-hidden="true"></div>
+
+  <!-- Non-blocking Toast Message Container (replaces alert()) -->
+  <div id="toastBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] hidden max-w-md w-[calc(100%-2rem)] px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold text-center transition-all"></div>
+
+  <!-- LIVE CAMERA CAPTURE MODAL -->
+  <div id="cameraModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-sky-200 max-w-lg w-full overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📷</span>
+          <h3 class="font-bold text-sm sm:text-base">Live Camera — Snap Homework</h3>
+        </div>
+        <button type="button" onclick="closeCameraModal()" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">
+          ✕ Close
+        </button>
+      </div>
+      <div class="relative bg-black flex items-center justify-center min-h-[260px] max-h-[60vh] overflow-hidden">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full max-h-[60vh] object-contain"></video>
+        <div id="cameraLoadingOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-white text-sm font-semibold gap-2">
+          <div class="text-3xl scan-pulse">📸</div>
+          <span>Starting camera...</span>
+        </div>
+      </div>
+      <div class="p-4 bg-slate-50 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" onclick="flipCamera()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm shadow-sm">
+          🔄 Flip Camera
+        </button>
+        <button type="button" onclick="captureCameraFrame()" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm shadow-md">
+          📸 Capture Photo
+        </button>
+        <button type="button" onclick="closeCameraModal()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEMINI AI VISION KEY MODAL -->
+  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-sky-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">⚙️ AI Vision Key (Chrome / External)</h3>
+        <button type="button" onclick="closeApiKeyModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        When you open this HTML file directly in <strong>Chrome, Edge, or Safari</strong>, add your free <strong>Gemini API Key</strong> for maximum handwriting &amp; photo accuracy. Without a key, MindaDetektif AI automatically uses built-in <strong>Offline OCR (Tesseract.js)</strong>!
+      </p>
+      <div>
+        <label for="modalGeminiKeyInput" class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key (saved locally in this browser)</label>
+        <input id="modalGeminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        <p class="text-[11px] text-slate-500 mt-1">
+          Get a free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-700 font-semibold underline">Google AI Studio</a>. Stored only in your browser's <code>localStorage</code>.
+        </p>
+      </div>
+      <div id="modalKeyStatus" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></div>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button type="button" onclick="clearSavedGeminiKey()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">
+          Clear Key
+        </button>
+        <button type="button" onclick="saveGeminiKeyFromModal()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+          💾 Save AI Vision Key
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-4 py-6 sm:py-8">
+    <!-- REGISTRATION & ROLE VERIFICATION GATE -->
+    <section id="authGate" class="glass-card max-w-xl mx-auto p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row items-center gap-5 mb-6">
+        <!-- Dr. Conan Little Boy Detective Avatar -->
+        <img
+          id="conanAvatarImg"
+          alt="Dr. Conan MindaDetektif AI Avatar"
+          class="w-28 h-28 shrink-0 rounded-2xl border-2 border-sky-300 bg-white object-cover shadow-md cartoon-bob"
+        />
+        <div class="text-center sm:text-left">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">MindaDetektif AI</h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Register, pick your role, and enter to check answers across every subject—by typing or simply snapping a photo in any browser!
+          </p>
+        </div>
+      </div>
+
+      <!-- Role Selection Buttons (School Bag = Student, Whiteboard = Teacher) -->
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <button type="button" id="roleStudentBtn" onclick="selectRole('student')" class="role-btn active py-4 px-4 rounded-xl border border-sky-300 font-semibold transition flex flex-col items-center justify-center gap-2.5">
+          <img id="studentIconImg" alt="Student School Bag" class="w-16 h-16 rounded-xl bg-white/95 p-1.5 border border-sky-200 shadow-sm" />
+          <span class="text-sm sm:text-base">Student</span>
+        </button>
+        <button type="button" id="roleTeacherBtn" onclick="selectRole('teacher')" class="role-btn py-4 px-4 rounded-xl border border-sky-300 font-semibold transition flex flex-col items-center justify-center gap-2.5">
+          <img id="teacherIconImg" alt="Teacher Whiteboard" class="w-16 h-16 rounded-xl bg-white/95 p-1.5 border border-sky-200 shadow-sm" />
+          <span class="text-sm sm:text-base">Teacher</span>
+        </button>
+      </div>
+
+      <form onsubmit="handleRegister(event)" class="space-y-3">
+        <div>
+          <label for="fullName" class="block text-sm font-semibold text-slate-700">Full Name</label>
+          <input id="fullName" type="text" required placeholder="e.g. Aisyah Humaira" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-white/95 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div>
+          <label for="className" class="block text-sm font-semibold text-slate-700">Class / Form</label>
+          <input id="className" type="text" required placeholder="e.g. 1 Bestari" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-white/95 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div>
+          <label for="accessCode" class="block text-sm font-semibold text-slate-700">Verification Code</label>
+          <input id="accessCode" type="password" required placeholder="Enter role verification code" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-white/95 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+
+        <!-- Saved Google Sheet Connection Status Banner -->
+        <div id="loginSheetStatus" class="hidden text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800"></div>
+
+        <!-- Collapsible Sheet Sync & AI Vision Key Config -->
+        <details id="loginSyncDetails" class="rounded-xl bg-white/75 border border-sky-200 p-3">
+          <summary class="cursor-pointer text-xs font-bold text-slate-700">
+            🔗 Google Sheet Sync &amp; AI Vision Key (Chrome Setup)
+          </summary>
+          <div class="mt-2.5 space-y-2.5">
+            <div>
+              <label for="loginGeminiKeyInput" class="block text-xs font-semibold text-slate-600">
+                Optional: Gemini API Key (for AI Vision in Chrome — leaves blank for Offline OCR)
+              </label>
+              <input id="loginGeminiKeyInput" type="password" placeholder="AIzaSy... (optional)" class="w-full mt-1 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+            <div>
+              <label for="webhookUrl" class="block text-xs font-semibold text-slate-600">New Apps Script Web App URL (ends with <code>/exec</code>)</label>
+              <input id="webhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full mt-1 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+            <div>
+              <label for="sheetUrlInput" class="block text-xs font-semibold text-slate-600">New Google Sheet URL (optional — for Teacher shortcut button)</label>
+              <input id="sheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit" class="w-full mt-1 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Teachers: Log in first, open the <strong>New Google Sheet Setup</strong> guide inside the Teacher Portal, and share the generated <strong>Student Invite Link</strong>.
+            </p>
+          </div>
+        </details>
+
+        <button type="submit" class="w-full py-3 rounded-xl font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-md transition">
+          Verify &amp; Enter Portal
+        </button>
+        <div id="authMessage" class="hidden text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3"></div>
+      </form>
+    </section>
+
+    <!-- MAIN WORKSPACE -->
+    <section id="appWorkspace" class="hidden space-y-5">
+      <!-- Header Bar -->
+      <header class="glass-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img
+            id="headerConanImg"
+            alt="Dr. Conan Mascot"
+            class="w-12 h-12 rounded-xl border border-sky-300 bg-white object-cover shrink-0"
+          />
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="userTitle" class="text-lg sm:text-xl font-bold text-slate-900"></h2>
+              <span id="roleBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-300"></span>
+              <span id="syncStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300">
+                Sheet Sync: Ready
+              </span>
+            </div>
+            <p class="text-xs text-slate-600">Dr. Conan Universal AI Checker &amp; Syllabus Detective</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openApiKeyModal()" class="px-3 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs sm:text-sm font-bold">
+            ⚙️ AI Vision Key
+          </button>
+
+          <select id="themeSelect" onchange="applyTheme(this.value)" class="px-3 py-2 rounded-xl border border-sky-200 bg-white/95 text-xs sm:text-sm font-medium">
+            <option value="garden">🌸 Garden</option>
+            <option value="pink">🌷 Pink</option>
+            <option value="science">🧪 Science</option>
+            <option value="history">📜 History</option>
+            <option value="detective">🔍 Detective</option>
+          </select>
+
+          <select id="studyModeSelect" onchange="changeStudyMode(this.value)" class="px-3 py-2 rounded-xl border border-sky-200 bg-white/95 text-xs sm:text-sm font-medium">
+            <option value="focus">🔇 Focus</option>
+            <option value="interactive">🎵 Music</option>
+          </select>
+
+          <select id="instrumentSelect" onchange="changeInstrument(this.value)" class="px-3 py-2 rounded-xl border border-sky-200 bg-white/95 text-xs sm:text-sm font-medium">
+            <option value="piano">🎹 Piano</option>
+            <option value="harp">🎐 Harp</option>
+            <option value="kalimba">🪵 Kalimba</option>
+            <option value="flute">🪈 Flute</option>
+          </select>
+
+          <button type="button" onclick="toggleMute()" id="muteBtn" class="px-3 py-2 rounded-xl border border-sky-200 bg-white/95 text-xs sm:text-sm font-semibold">
+            🔊 Sound On
+          </button>
+
+          <button type="button" id="headerSheetBtn" onclick="openConfiguredSheet()" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold">
+            📊 Open Sheet
+          </button>
+
+          <button type="button" onclick="logoutPortal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold">
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <!-- STUDENT PORTAL -->
+      <div id="studentPortal" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Homework Checker & Snap Photo Column -->
+        <div class="lg:col-span-7 glass-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xl font-bold text-slate-900">Smart Homework Checker &amp; Topic Detector</h3>
+              <p class="text-xs text-slate-600">Works for every subject &amp; every browser—Gemini Vision AI + Offline OCR fallback.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="tabManualBtn" onclick="switchInputTab('manual')" class="tab-btn active px-3.5 py-2 rounded-xl border border-sky-300 text-xs sm:text-sm font-semibold">
+                ✍️ Type
+              </button>
+              <button type="button" id="tabSnapBtn" onclick="switchInputTab('snap')" class="tab-btn px-3.5 py-2 rounded-xl border border-sky-300 text-xs sm:text-sm font-semibold">
+                📸 Snap Photo
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="subjectSelect" class="block text-sm font-semibold text-slate-700">Subject (or let AI Auto-Detect)</label>
+            <select id="subjectSelect" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-white/95 text-sm">
+              <option value="Auto-Detect">✨ Auto-Detect Subject (Recommended)</option>
+              <option value="Mathematics">Mathematics</option>
+              <option value="Science">Science</option>
+              <option value="Bahasa Melayu">Bahasa Melayu</option>
+              <option value="English">English</option>
+              <option value="History">History</option>
+              <option value="Geography">Geography</option>
+            </select>
+          </div>
+
+          <!-- MANUAL INPUT PANEL -->
+          <div id="manualInputPanel" class="space-y-3">
+            <div>
+              <label for="questionInput" class="block text-sm font-semibold text-slate-700">Question</label>
+              <input id="questionInput" type="text" placeholder="e.g. 3-1  or  Solve 3x + 6 = 18  or  What is the SI unit of force?" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-white/95 text-sm" />
+            </div>
+            <div>
+              <label for="answerInput" class="block text-sm font-semibold text-slate-700">Your Answer (leave blank if you want Dr. Conan to teach you the answer)</label>
+              <input id="answerInput" type="text" placeholder="e.g. 4" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-sky-200 bg-white/95 text-sm" />
+            </div>
+            <button type="button" id="checkManualBtn" onclick="checkManualHomework()" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm transition">
+              🔍 Check Answer, Show Right Answer &amp; Topic
+            </button>
+          </div>
+
+          <!-- AUTO-DETECT SNAP / UPLOAD PHOTO PANEL (WORKS IN CHROME, SAFARI & ALL APPS) -->
+          <div id="snapInputPanel" class="hidden space-y-3">
+            <!-- Active Engine Status Badge -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/85 border border-sky-200">
+              <span id="visionEngineBadge" class="text-xs font-bold text-slate-700">
+                🔤 Offline OCR Mode (Add Gemini API Key for best accuracy)
+              </span>
+              <button type="button" onclick="openApiKeyModal()" class="text-xs font-bold text-sky-700 hover:text-sky-900 underline">
+                ⚙️ AI Vision Key
+              </button>
+            </div>
+
+            <div
+              id="snapDropzone"
+              class="relative border-2 border-dashed border-sky-300 bg-sky-50/75 hover:bg-sky-50 rounded-2xl p-5 text-center transition"
+            >
+              <!-- Standard file input WITHOUT forced capture="environment" so Gallery & Camera both work -->
+              <input
+                id="photoInput"
+                type="file"
+                accept="image/*"
+                onchange="handlePhotoSelected(event)"
+                class="hidden"
+              />
+              <div id="dropzoneEmptyState" class="space-y-3 py-2">
+                <div class="text-4xl">📸</div>
+                <p class="text-sm font-bold text-slate-800">Snap with Live Camera or Upload Homework Photo</p>
+                <p class="text-xs text-slate-600">
+                  Works everywhere—desktop Chrome, mobile Chrome, Safari &amp; Gemini! Dr. Conan reads every question and checks any written answer automatically.
+                </p>
+                <!-- TWO CLEAR BUTTONS: LIVE CAMERA + GALLERY UPLOAD -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 max-w-md mx-auto">
+                  <button
+                    type="button"
+                    onclick="openLiveCamera()"
+                    class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"
+                  >
+                    📷 Open Live Camera
+                  </button>
+                  <button
+                    type="button"
+                    onclick="document.getElementById('photoInput').click()"
+                    class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 border border-sky-300 text-slate-800 text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"
+                  >
+                    🖼️ Upload from Gallery / File
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-500 pt-1">Tip: You can also drag &amp; drop an image here or press <strong>Ctrl+V</strong> to paste a screenshot.</p>
+              </div>
+
+              <!-- Preview State -->
+              <div id="dropzonePreviewState" class="hidden space-y-3">
+                <img id="photoPreview" alt="Uploaded homework preview" class="max-h-72 mx-auto rounded-xl border border-sky-200 bg-white object-contain shadow-sm" />
+                <div class="flex flex-wrap justify-center gap-2">
+                  <button type="button" id="rescanPhotoBtn" onclick="analyzeUploadedPhoto()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold">
+                    🔄 Re-scan &amp; Check Photo
+                  </button>
+                  <button type="button" onclick="openLiveCamera()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-sky-300 text-slate-800 text-xs sm:text-sm font-semibold">
+                    📷 Retake Photo
+                  </button>
+                  <button type="button" onclick="document.getElementById('photoInput').click()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-sky-300 text-slate-800 text-xs sm:text-sm font-semibold">
+                    🖼️ Choose Another File
+                  </button>
+                  <button type="button" onclick="clearSnapPhoto()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold">
+                    🗑️ Clear
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Vision / OCR Scanning Loading State -->
+            <div id="aiLoadingBox" class="hidden p-4 rounded-2xl bg-sky-50 border border-sky-300 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center text-xl scan-pulse shrink-0">🔍</div>
+              <div class="flex-1">
+                <p id="aiLoadingTitle" class="text-sm font-bold text-slate-900">Dr. Conan is scanning your photo...</p>
+                <p id="aiLoadingSub" class="text-xs text-slate-600">Detecting question text, written answers, right answers &amp; syllabus topics.</p>
+                <div id="ocrProgressWrap" class="hidden mt-2 w-full bg-sky-200 rounded-full h-2 overflow-hidden">
+                  <div id="ocrProgressBar" class="bg-sky-600 h-2 rounded-full transition-all duration-150" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strictly Optional Hint (collapsed by default so zero typing is needed) -->
+            <details class="rounded-xl bg-white/75 border border-sky-200 p-3">
+              <summary class="cursor-pointer text-xs font-semibold text-slate-600">
+                Optional: Only use if photo is blurry or you want to focus on a specific question
+              </summary>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5">
+                <input id="snapHintNote" type="text" placeholder="Optional note (e.g. Check Question 2 only)" class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs sm:col-span-2" />
+                <input id="snapQuestionOverride" type="text" placeholder="Optional question text" class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs" />
+                <input id="snapAnswerOverride" type="text" placeholder="Optional student answer" class="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs" />
+              </div>
+            </details>
+          </div>
+
+          <!-- Manual Loading Indicator -->
+          <div id="manualLoadingBox" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-300 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center text-base scan-pulse shrink-0">🧠</div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800">Dr. Conan is checking your answer, calculating the right answer, and identifying the topic...</p>
+          </div>
+
+          <!-- Review Results Feed -->
+          <div id="reviewResults" class="space-y-3"></div>
+        </div>
+
+        <!-- Dr. Conan Syllabus Chatbox Column -->
+        <div class="lg:col-span-5 glass-card p-5 sm:p-6 flex flex-col">
+          <h3 class="text-xl font-bold text-slate-900 mb-1">💬 Dr. Conan Syllabus Chatbox</h3>
+          <p class="text-xs text-slate-600 mb-3">
+            Ask a follow-up question or politely challenge a mark—Dr. Conan explains step-by-step using the syllabus and logs the debate for your teacher.
+          </p>
+          <div id="chatMessages" class="flex-1 min-h-[260px] max-h-[460px] overflow-y-auto space-y-2.5 mb-3 pr-1">
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sm text-slate-800">
+              <strong>Dr. Conan:</strong> Hi detective! Type any question or simply snap a photo of your worksheet—I'll read it, tell you whether it's right or wrong, give the exact right answer, and tell you which topic it's from.
+            </div>
+          </div>
+          <form onsubmit="sendChatMessage(event)" class="flex gap-2">
+            <input id="chatInput" type="text" required placeholder="Ask why or debate the answer..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-sky-200 bg-white/95 text-sm" />
+            <button type="submit" id="chatSendBtn" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm">
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TEACHER PORTAL -->
+      <div id="teacherPortal" class="hidden glass-card p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-2xl font-bold text-slate-900">Teacher Monitor &amp; New Google Sheet Console</h3>
+            <p class="text-sm text-slate-600">Manage your brand-new Google Sheet, share your Student Invite Link, and monitor every login, snap review, and debate.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="fetchLiveFromGoogleSheet()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm">
+              🔄 Refresh from Sheet
+            </button>
+            <button type="button" onclick="testWebhookSync()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm">
+              🧪 Test Sync
+            </button>
+            <button type="button" onclick="retryQueuedSyncs()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm">
+              🔁 Retry Queue (<span id="queueCount">0</span>)
+            </button>
+            <button type="button" onclick="exportLogsCsv()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm">
+              ⬇️ Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- New Google Sheet & Student Invite Link Config Card -->
+        <div class="rounded-2xl bg-white/90 border border-sky-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-bold text-slate-900">🔗 Connected New Google Sheet &amp; Student Invite Link</h4>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openConfiguredSheet()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                📊 Open New Google Sheet
+              </button>
+              <button type="button" onclick="openLiveWebMonitor()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+                🖥️ Open Live Web Monitor
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label for="teacherWebhookInput" class="block text-xs font-semibold text-slate-600">New Apps Script Web App URL (ends with <code>/exec</code>)</label>
+              <input id="teacherWebhookInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full mt-1 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs" />
+            </div>
+            <div>
+              <label for="teacherSheetInput" class="block text-xs font-semibold text-slate-600">New Google Sheet URL (optional shortcut)</label>
+              <input id="teacherSheetInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit" class="w-full mt-1 px-3 py-2 rounded-xl border border-sky-200 bg-white text-xs" />
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+            <input id="includeKeyInInvite" type="checkbox" class="mt-0.5 rounded border-sky-300" onchange="updateInviteLinkPreview()" />
+            <span>Optionally embed my saved Gemini API Key in the Student Invite Link (note: only share with trusted students — keep API keys safe!).</span>
+          </label>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveTeacherSheetConfig()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              💾 Save Sheet URLs &amp; Build Student Link
+            </button>
+            <button type="button" onclick="copyStudentInviteLink()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold">
+              📋 Copy Student Invite Link
+            </button>
+            <span id="inviteLinkPreview" class="text-[11px] text-slate-500 break-all"></span>
+          </div>
+        </div>
+
+        <div id="syncDiagnosticBox" class="p-3.5 rounded-xl bg-sky-50/90 border border-sky-200 text-xs text-slate-700">
+          <strong>Sync Diagnostic:</strong> Waiting for connection check. Once you paste your new <code>/exec</code> URL, click <strong>Test Sync</strong> or share your <strong>Student Invite Link</strong> so every student entry logs automatically!
+        </div>
+
+        <!-- KPI Stats -->
+        <div id="teacherStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+        <!-- Log Filter Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="filterAllBtn" onclick="setTeacherFilter('all')" class="filter-btn active px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold">All</button>
+            <button type="button" id="filterLoginBtn" onclick="setTeacherFilter('login')" class="filter-btn px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold">Logins</button>
+            <button type="button" id="filterHomeworkBtn" onclick="setTeacherFilter('homework')" class="filter-btn px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold">Homework &amp; Snaps</button>
+            <button type="button" id="filterDebateBtn" onclick="setTeacherFilter('debate')" class="filter-btn px-3 py-1.5 rounded-xl border border-sky-300 text-xs font-bold">Debates</button>
+          </div>
+          <button type="button" onclick="clearLocalSessionLogs()" class="text-xs font-semibold text-rose-700 hover:underline">
+            Clear local browser cache
+          </button>
+        </div>
+
+        <!-- Responsive Monitor Table -->
+        <div class="overflow-x-auto rounded-2xl border border-sky-200 bg-white/95">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="p-3 font-semibold">Timestamp</th>
+                <th class="p-3 font-semibold">Student / Class</th>
+                <th class="p-3 font-semibold">Event / Method</th>
+                <th class="p-3 font-semibold">Subject &amp; Topic</th>
+                <th class="p-3 font-semibold">Question</th>
+                <th class="p-3 font-semibold">Student Answer</th>
+                <th class="p-3 font-semibold">Right Answer</th>
+                <th class="p-3 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody id="teacherLogTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <!-- Step-by-Step New Google Sheet Setup Guide -->
+        <details class="rounded-2xl bg-white/90 border border-sky-200 p-4">
+          <summary class="cursor-pointer font-bold text-sm text-slate-900">
+            ⚙️ How to Launch Your BRAND NEW Google Sheet (2-Minute Setup)
+          </summary>
+          <ol class="list-decimal list-inside text-xs text-slate-700 space-y-1.5 mt-3">
+            <li>Open <a href="https://sheets.new" target="_blank" rel="noopener noreferrer" class="font-bold text-sky-700 underline">sheets.new</a> to create a <strong>brand new Google Sheet</strong> (you can delete your old sheet from Google Drive anytime).</li>
+            <li>Inside your new sheet, click <strong>Extensions → Apps Script</strong>, delete the starter code, and paste the full <strong><code>Code.gs</code></strong> script. Click <strong>Save</strong>.</li>
+            <li>In the Apps Script dropdown toolbar, select <strong><code>setupNewMindaDetektifSheet</code></strong> and click <strong>Run</strong> (approve permission prompts once). It automatically creates <strong>5 formatted tabs</strong>: <em>Teacher Dashboard</em>, <em>All Logs</em>, <em>Student Logins</em>, <em>Homework &amp; Snap Reviews</em>, and <em>Chat Debates</em>!</li>
+            <li>Click <strong>Deploy → New deployment → Web app</strong>. Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>. Click <strong>Deploy</strong> and copy the <code>/exec</code> URL.</li>
+            <li>Paste both your new <code>/exec</code> URL and Google Sheet URL in the box above, click <strong>Save Sheet URLs</strong>, click <strong>Test Sync</strong>, and send the <strong>Student Invite Link</strong> to your students!</li>
+          </ol>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button type="button" onclick="copyQuickNote()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+              📋 Copy Setup Checklist
+            </button>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & STATE
+    // =========================================================================
+    const apiKey = ""; // Leave blank; Gemini preview runtime supplies credentials automatically.
+
+    const STORAGE_KEYS = {
+      WEBHOOK: 'md_v2_webhook_url',
+      SHEET: 'md_v2_sheet_url',
+      GEMINI_KEY: 'md_v2_gemini_api_key',
+      LOGS: 'md_v2_session_logs',
+      QUEUE: 'md_v2_pending_queue'
+    };
+
+    function getActiveApiKey() {
+      try {
+        const custom = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+        if (custom) return custom;
+      } catch (e) {}
+      return (apiKey || '').trim();
+    }
+
+    function getGeminiModelUrl() {
+      const key = getActiveApiKey();
+      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    }
+
+    let selectedRole = 'student';
+    let currentUser = null;
+    let lastEvaluation = null;
+    let currentPhotoBase64 = null;
+    let currentPhotoDataUrl = null;
+    let currentPhotoMime = 'image/jpeg';
+    let currentTeacherFilter = 'all';
+
+    // Camera state
+    let activeCameraStream = null;
+    let currentFacingMode = 'environment';
+
+    let sessionLogs = loadJsonStorage(STORAGE_KEYS.LOGS, []);
+    let pendingSyncQueue = loadJsonStorage(STORAGE_KEYS.QUEUE, []);
+
+    let audioCtx = null;
+    let musicInterval = null;
+    let isMuted = false;
+    let currentStudyMode = 'focus';
+    let selectedInstrument = 'piano';
+
+    const THEME_DECOR = {
+      garden: ['🌸', '🌷', '🌿', '🦋', '🌼', '💧'],
+      pink: ['🌷', '🎀', '✨', '🌸', '🫧', '💎'],
+      science: ['🧪', '🔬', '⚛️', '🧬', '🔭', '💡'],
+      history: ['📜', '🏛️', '🗺️', '⏳', '🧭', '📚'],
+      detective: ['🔍', '🕵️', '🧩', '📘', '💡', '🛡️']
+    };
+
+    const INSTRUMENT_PRESETS = {
+      piano: { wave: 'sine', notes: [261.63, 329.63, 392.0, 493.88, 392.0, 329.63], gain: 0.04, duration: 2.2, interval: 1850 },
+      harp: { wave: 'triangle', notes: [293.66, 369.99, 440.0, 587.33, 440.0, 329.63], gain: 0.035, duration: 2.4, interval: 1950 },
+      kalimba: { wave: 'sine', notes: [329.63, 392.0, 523.25, 659.25, 523.25, 392.0], gain: 0.045, duration: 1.5, interval: 1650 },
+      flute: { wave: 'sine', notes: [392.0, 440.0, 523.25, 587.33, 523.25, 440.0], gain: 0.03, duration: 2.6, interval: 2100 }
+    };
+
+    // Offline fallback syllabus reference
+    const SYLLABUS_BANK = [
+      {
+        subject: 'Science',
+        topic: 'Introduction to Scientific Investigation — SI Units',
+        keywords: ['si unit', 'force', 'daya'],
+        expected: 'Newton (N)',
+        explanation: 'In Science, the SI unit for force (daya) is the Newton (N).'
+      },
+      {
+        subject: 'Science',
+        topic: 'Cell as the Basic Unit of Life — Photosynthesis',
+        keywords: ['photosynthesis', 'fotosintesis', 'chlorophyll', 'klorofil'],
+        expected: 'Chlorophyll absorbs sunlight to convert carbon dioxide and water into glucose and oxygen',
+        explanation: 'Photosynthesis occurs in green plants using chlorophyll, sunlight, water, and carbon dioxide to produce glucose and oxygen.'
+      },
+      {
+        subject: 'Science',
+        topic: 'Matter — States of Matter',
+        keywords: ['states of matter', 'keadaan jirim', 'solid liquid gas'],
+        expected: 'Solid, liquid, and gas',
+        explanation: 'Matter exists in three main physical states: solid (pepejal), liquid (cecair), and gas.'
+      },
+      {
+        subject: 'Mathematics',
+        topic: 'Linear Equations — Solving for x',
+        keywords: ['3x + 6 = 18', '3x+6=18'],
+        expected: '4',
+        explanation: 'Subtract 6 from both sides (3x = 12), then divide by 3 to get x = 4.'
+      },
+      {
+        subject: 'Bahasa Melayu',
+        topic: 'Tatabahasa — Kata Adjektif',
+        keywords: ['kata adjektif', 'pantas', 'laju'],
+        expected: 'pantas',
+        explanation: 'Kata adjektif menerangkan sifat atau keadaan sesuatu kata nama, contohnya "pantas".'
+      },
+      {
+        subject: 'History',
+        topic: 'Independence & Nationhood — First Prime Minister of Malaysia',
+        keywords: ['prime minister', 'perdana menteri', 'merdeka', 'tunku'],
+        expected: 'Tunku Abdul Rahman Putra Al-Haj',
+        explanation: 'Tunku Abdul Rahman Putra Al-Haj was Malaysia’s first Prime Minister who proclaimed Merdeka in 1957.'
+      },
+      {
+        subject: 'English',
+        topic: 'Grammar — Subject-Verb Agreement',
+        keywords: ['subject-verb', 'singular subject', 'plural subject'],
+        expected: 'Singular subjects take singular verbs',
+        explanation: 'In English grammar, singular subjects take singular present-tense verbs (e.g., "She writes", not "She write").'
+      },
+      {
+        subject: 'Geography',
+        topic: 'Malaysia — Capital City',
+        keywords: ['capital of malaysia', 'ibu negara malaysia'],
+        expected: 'Kuala Lumpur',
+        explanation: 'Kuala Lumpur is the official capital city of Malaysia, while Putrajaya is the administrative centre.'
+      }
+    ];
+
+    // =========================================================================
+    // UTILITY HELPERS (NO alert() / confirm(), safe XSS escaping, clipboard)
+    // =========================================================================
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function saveJsonStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (err) {}
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(message, tone = 'info') {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      const styles = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        ok: 'bg-emerald-700 text-white border-emerald-500',
+        warn: 'bg-amber-600 text-white border-amber-400',
+        err: 'bg-rose-700 text-white border-rose-500'
+      };
+      el.className = `fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] max-w-md w-[calc(100%-2rem)] px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold text-center transition-all ${styles[tone] || styles.info}`;
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (copied) {
+          showToast(successMsg || 'Copied to clipboard!', 'ok');
+          return true;
+        }
+      } catch (err) {}
+      showToast('Could not auto-copy. Please select and copy manually.', 'warn');
+      return false;
+    }
+
+    function formatNowTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    // =========================================================================
+    // AI VISION KEY MODAL & STATUS BADGE
+    // =========================================================================
+    function updateVisionEngineBadge() {
+      const badge = document.getElementById('visionEngineBadge');
+      if (!badge) return;
+      const activeKey = getActiveApiKey();
+      if (activeKey) {
+        badge.textContent = '✨ Gemini Vision Ready';
+        badge.className = 'text-xs font-bold text-emerald-700';
+      } else {
+        badge.textContent = '🔤 Offline OCR Mode (Add Gemini API Key for best accuracy)';
+        badge.className = 'text-xs font-bold text-amber-800';
+      }
+    }
+
+    function openApiKeyModal() {
+      const input = document.getElementById('modalGeminiKeyInput');
+      const status = document.getElementById('modalKeyStatus');
+      const saved = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+      if (input) input.value = saved;
+      if (status) {
+        if (saved) {
+          status.textContent = '✅ Custom Gemini API Key is saved in this browser. Snap Photo uses Gemini Vision AI!';
+          status.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800';
+        } else {
+          status.textContent = 'ℹ️ No custom key saved. Inside Chrome, Snap Photo automatically falls back to Offline OCR (Tesseract.js).';
+          status.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800';
+        }
+      }
+      document.getElementById('apiKeyModal').classList.remove('hidden');
+    }
+
+    function closeApiKeyModal() {
+      document.getElementById('apiKeyModal').classList.add('hidden');
+    }
+
+    function saveGeminiKeyFromModal() {
+      const val = document.getElementById('modalGeminiKeyInput').value.trim();
+      try {
+        if (val) localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, val);
+        else localStorage.removeItem(STORAGE_KEYS.GEMINI_KEY);
+      } catch (e) {}
+      const loginKeyInput = document.getElementById('loginGeminiKeyInput');
+      if (loginKeyInput) loginKeyInput.value = val;
+      updateVisionEngineBadge();
+      updateInviteLinkPreview();
+      closeApiKeyModal();
+      showToast(val ? 'Gemini API Key saved! Gemini Vision AI is now ready.' : 'Key cleared — using Offline OCR Mode.', val ? 'ok' : 'info');
+    }
+
+    function clearSavedGeminiKey() {
+      try { localStorage.removeItem(STORAGE_KEYS.GEMINI_KEY); } catch (e) {}
+      document.getElementById('modalGeminiKeyInput').value = '';
+      const loginKeyInput = document.getElementById('loginGeminiKeyInput');
+      if (loginKeyInput) loginKeyInput.value = '';
+      updateVisionEngineBadge();
+      updateInviteLinkPreview();
+      openApiKeyModal();
+      showToast('Gemini API Key removed.', 'info');
+    }
+
+    // =========================================================================
+    // LIVE CAMERA MODAL (getUserMedia — Works on Desktop Chrome, Mobile & Safari)
+    // =========================================================================
+    async function openLiveCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Live camera not available in this browser view — opening Gallery/File picker instead.', 'warn');
+        document.getElementById('photoInput').click();
+        return;
+      }
+
+      const modal = document.getElementById('cameraModal');
+      const loading = document.getElementById('cameraLoadingOverlay');
+      modal.classList.remove('hidden');
+      loading.classList.remove('hidden');
+
+      await startCameraStream(currentFacingMode);
+    }
+
+    async function startCameraStream(facingMode) {
+      stopCameraStream();
+      const video = document.getElementById('cameraVideo');
+      const loading = document.getElementById('cameraLoadingOverlay');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        activeCameraStream = stream;
+        video.srcObject = stream;
+        await video.play();
+        loading.classList.add('hidden');
+      } catch (err) {
+        closeCameraModal();
+        showToast('Camera permission denied or unavailable — opening file picker instead.', 'warn');
+        document.getElementById('photoInput').click();
+      }
+    }
+
+    function stopCameraStream() {
+      if (activeCameraStream) {
+        activeCameraStream.getTracks().forEach(t => t.stop());
+        activeCameraStream = null;
+      }
+      const video = document.getElementById('cameraVideo');
+      if (video) video.srcObject = null;
+    }
+
+    function closeCameraModal() {
+      stopCameraStream();
+      document.getElementById('cameraModal').classList.add('hidden');
+    }
+
+    async function flipCamera() {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      const loading = document.getElementById('cameraLoadingOverlay');
+      loading.classList.remove('hidden');
+      await startCameraStream(currentFacingMode);
+    }
+
+    async function captureCameraFrame() {
+      const video = document.getElementById('cameraVideo');
+      if (!video || !video.videoWidth) {
+        showToast('Camera is still loading, please try again.', 'warn');
+        return;
+      }
+
+      const maxDim = 1600;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+      if (width > maxDim || height > maxDim) {
+        const scale = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(video, 0, 0, width, height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      closeCameraModal();
+
+      currentPhotoDataUrl = dataUrl;
+      currentPhotoBase64 = dataUrl.split(',')[1];
+      currentPhotoMime = 'image/jpeg';
+
+      document.getElementById('photoPreview').src = dataUrl;
+      document.getElementById('dropzoneEmptyState').classList.add('hidden');
+      document.getElementById('dropzonePreviewState').classList.remove('hidden');
+
+      await analyzeUploadedPhoto();
+    }
+
+    // =========================================================================
+    // STARTUP: LOAD SAVED OR INVITE-LINK SHEET URLS & API KEY
+    // =========================================================================
+    function initSavedSheetUrls() {
+      const params = new URLSearchParams(window.location.search);
+      const urlSync = (params.get('sync') || '').trim();
+      const urlSheet = (params.get('sheet') || '').trim();
+      const urlKey = (params.get('key') || '').trim();
+
+      if (urlSync && urlSync.includes('/exec')) {
+        try { localStorage.setItem(STORAGE_KEYS.WEBHOOK, urlSync); } catch (e) {}
+      }
+      if (urlSheet && urlSheet.includes('docs.google.com/spreadsheets')) {
+        try { localStorage.setItem(STORAGE_KEYS.SHEET, urlSheet); } catch (e) {}
+      }
+      if (urlKey) {
+        try { localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, urlKey); } catch (e) {}
+      }
+
+      const savedWebhook = urlSync || (localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      const savedSheet = urlSheet || (localStorage.getItem(STORAGE_KEYS.SHEET) || '').trim();
+      const savedKey = urlKey || (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+
+      const webhookEl = document.getElementById('webhookUrl');
+      const sheetEl = document.getElementById('sheetUrlInput');
+      const loginKeyEl = document.getElementById('loginGeminiKeyInput');
+      if (webhookEl) webhookEl.value = savedWebhook;
+      if (sheetEl) sheetEl.value = savedSheet;
+      if (loginKeyEl) loginKeyEl.value = savedKey;
+
+      const statusBanner = document.getElementById('loginSheetStatus');
+      const detailsEl = document.getElementById('loginSyncDetails');
+      if (savedWebhook && savedWebhook.includes('/exec')) {
+        if (statusBanner) {
+          statusBanner.textContent = '✅ Connected to Teacher Google Sheet! Your login & work will be recorded automatically.';
+          statusBanner.classList.remove('hidden');
+        }
+        if (detailsEl) detailsEl.open = false;
+      } else {
+        if (detailsEl) detailsEl.open = true;
+      }
+      updateVisionEngineBadge();
+    }
+
+    function setSyncBadge(text, tone = 'neutral') {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+      const styles = {
+        neutral: 'bg-slate-100 text-slate-700 border-slate-300',
+        syncing: 'bg-sky-100 text-sky-800 border-sky-300',
+        ok: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+        err: 'bg-rose-100 text-rose-800 border-rose-300'
+      };
+      badge.className = `text-xs font-semibold px-2.5 py-1 rounded-full border ${styles[tone] || styles.neutral}`;
+      badge.textContent = text;
+    }
+
+    function setSyncDiagnostic(htmlMessage) {
+      const box = document.getElementById('syncDiagnosticBox');
+      if (box) {
+        box.innerHTML = `<strong>Sync Diagnostic:</strong> ${htmlMessage}`;
+      }
+    }
+
+    function updateQueueBadge() {
+      const el = document.getElementById('queueCount');
+      if (el) el.textContent = String(pendingSyncQueue.length);
+    }
+
+    // =========================================================================
+    // ROLE & AUTHENTICATION
+    // =========================================================================
+    function selectRole(role) {
+      selectedRole = role;
+      document.getElementById('roleStudentBtn').classList.toggle('active', role === 'student');
+      document.getElementById('roleTeacherBtn').classList.toggle('active', role === 'teacher');
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('authMessage');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+      const name = document.getElementById('fullName').value.trim();
+      const className = document.getElementById('className').value.trim();
+      const code = document.getElementById('accessCode').value.trim();
+      const webhookInput = document.getElementById('webhookUrl').value.trim();
+      const sheetInput = document.getElementById('sheetUrlInput').value.trim();
+      const geminiKeyInput = (document.getElementById('loginGeminiKeyInput')?.value || '').trim();
+
+      const isTeacherCode = selectedRole === 'teacher' && code === 'MDTEACH';
+      const isStudentCode = selectedRole === 'student' && code === 'MDSTUDENT';
+
+      if (!isTeacherCode && !isStudentCode) {
+        showAuthError('Verification code does not match the selected role. Please try again.');
+        return;
+      }
+
+      if (webhookInput) {
+        try { localStorage.setItem(STORAGE_KEYS.WEBHOOK, webhookInput); } catch (e) {}
+      }
+      if (sheetInput) {
+        try { localStorage.setItem(STORAGE_KEYS.SHEET, sheetInput); } catch (e) {}
+      }
+      if (geminiKeyInput) {
+        try { localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, geminiKeyInput); } catch (e) {}
+      }
+
+      const activeWebhook = webhookInput || (localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      const activeSheet = sheetInput || (localStorage.getItem(STORAGE_KEYS.SHEET) || '').trim();
+
+      document.getElementById('authMessage').classList.add('hidden');
+      currentUser = { name, className, role: selectedRole, webhook: activeWebhook, sheetUrl: activeSheet };
+
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('appWorkspace').classList.remove('hidden');
+      document.getElementById('userTitle').textContent = `${name} (${className})`;
+      document.getElementById('roleBadge').textContent = selectedRole.toUpperCase();
+
+      const isTeacher = selectedRole === 'teacher';
+      document.getElementById('studentPortal').classList.toggle('hidden', isTeacher);
+      document.getElementById('teacherPortal').classList.toggle('hidden', !isTeacher);
+      document.getElementById('headerSheetBtn').classList.toggle('hidden', !isTeacher);
+
+      if (isTeacher) {
+        document.getElementById('teacherWebhookInput').value = activeWebhook;
+        document.getElementById('teacherSheetInput').value = activeSheet;
+        updateInviteLinkPreview();
+      }
+
+      applyTheme(document.getElementById('themeSelect').value);
+      updateQueueBadge();
+      updateVisionEngineBadge();
+
+      const loginEntry = {
+        timestamp: formatNowTimestamp(),
+        studentName: name,
+        studentClass: className,
+        role: selectedRole,
+        type: 'Login',
+        subject: 'Portal Login',
+        topic: 'Session Entry',
+        inputMethod: 'Login',
+        question: `${name} (${className}) entered MindaDetektif AI as ${selectedRole}`,
+        answer: className,
+        rightAnswer: 'Verified',
+        status: 'Logged In',
+        mastery: isTeacher ? 'Teacher' : 'Active',
+        feedback: `Verified ${selectedRole} login at ${formatNowTimestamp()}.`
+      };
+      addLogEntries([loginEntry]);
+      syncBatchToWebhook([loginEntry]);
+
+      if (isTeacher) {
+        renderTeacherDashboard();
+      } else {
+        showToast(`Welcome, ${name}! Your entry has been logged.`, 'ok');
+      }
+    }
+
+    function logoutPortal() {
+      stopAmbientMusic();
+      stopCameraStream();
+      currentUser = null;
+      document.getElementById('appWorkspace').classList.add('hidden');
+      document.getElementById('authGate').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // GEMINI API ENGINE (Structured JSON + Exponential Backoff)
+    // =========================================================================
+    async function callGeminiJson(parts, systemPrompt, responseSchema, maxRetries = 2) {
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema,
+          temperature: 0.1
+        }
+      };
+
+      const url = getGeminiModelUrl();
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (response.status === 400 || response.status === 401 || response.status === 403) {
+              const authErr = new Error(`AUTH_ERROR_${response.status}`);
+              authErr.isAuthError = true;
+              throw authErr;
+            }
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+              continue;
+            }
+            throw new Error(`API HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) {
+            throw new Error('Empty AI response');
+          }
+          return JSON.parse(text);
+        } catch (err) {
+          if (err.isAuthError) throw err;
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    const EVALUATION_RESPONSE_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        items: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              detectedSubject: { type: 'STRING' },
+              topic: { type: 'STRING' },
+              question: { type: 'STRING' },
+              hasStudentAnswer: { type: 'BOOLEAN' },
+              studentAnswer: { type: 'STRING' },
+              status: { type: 'STRING', enum: ['Correct', 'Wrong', 'No Answer Given'] },
+              correctAnswer: { type: 'STRING' },
+              verdictHeadline: { type: 'STRING' },
+              explanation: { type: 'STRING' },
+              mastery: { type: 'STRING', enum: ['Proficient', 'Developing', 'Needs Practice'] }
+            },
+            required: [
+              'detectedSubject', 'topic', 'question', 'hasStudentAnswer',
+              'studentAnswer', 'status', 'correctAnswer', 'verdictHeadline',
+              'explanation', 'mastery'
+            ]
+          }
+        }
+      },
+      required: ['items']
+    };
+
+    const SYSTEM_PROMPT_EVAL = `You are Dr. Conan, a warm, encouraging, ultra-accurate tutor for Malaysian KSSM / Form 1-5 school students (MindaDetektif AI).
+You evaluate ANY question across EVERY subject: Mathematics, Science, Bahasa Melayu, English, History (Sejarah), Geography (Geografi), etc.
+
+CRITICAL RULES:
+1. Always solve the question yourself carefully FIRST before judging the student's answer.
+2. ALWAYS populate "correctAnswer" with the exact right answer.
+3. If the student gave a WRONG answer:
+   - Set status to "Wrong".
+   - Set verdictHeadline to clearly state it is wrong AND give the right answer contrasted with their answer, e.g.: "Wrong! The right answer is 2, not 4."
+   - Give a friendly, step-by-step explanation showing HOW to get the right answer.
+4. If the student gave a RIGHT answer:
+   - Set status to "Correct".
+   - Set verdictHeadline like: "Correct! The right answer is 2."
+5. If NO student answer is provided / visible:
+   - Set hasStudentAnswer to false, studentAnswer to "", status to "No Answer Given".
+   - Set verdictHeadline like: "No answer written yet — the right answer is 2."
+6. Always identify the SPECIFIC topic in "topic".
+7. Set "detectedSubject" to one of: "Mathematics", "Science", "Bahasa Melayu", "English", "History", "Geography", or "General".
+8. When given an image/photo of a worksheet, textbook, or handwritten page:
+   - Read ALL visible questions into separate items.
+   - Look carefully for handwritten, circled, underlined, boxed, or filled-in answers.
+   - Reply in the SAME language as the question.`;
+
+    // =========================================================================
+    // SAFE OFFLINE FALLBACK SOLVER
+    // =========================================================================
+    function safeEvalArithmetic(expr) {
+      const s = expr.replace(/\s+/g, '');
+      let pos = 0;
+
+      function peek() { return s[pos]; }
+      function consume() { return s[pos++]; }
+
+      function parseExpression() {
+        let value = parseTerm();
+        while (peek() === '+' || peek() === '-') {
+          const op = consume();
+          const rhs = parseTerm();
+          value = op === '+' ? value + rhs : value - rhs;
+        }
+        return value;
+      }
+
+      function parseTerm() {
+        let value = parsePower();
+        while (peek() === '*' || peek() === '/') {
+          const op = consume();
+          const rhs = parsePower();
+          if (op === '/') {
+            if (rhs === 0) throw new Error('Division by zero');
+            value = value / rhs;
+          } else {
+            value = value * rhs;
+          }
+        }
+        return value;
+      }
+
+      function parsePower() {
+        let base = parseUnary();
+        if (peek() === '^') {
+          consume();
+          const exp = parsePower();
+          base = Math.pow(base, exp);
+        }
+        return base;
+      }
+
+      function parseUnary() {
+        if (peek() === '+') { consume(); return parseUnary(); }
+        if (peek() === '-') { consume(); return -parseUnary(); }
+        return parsePrimary();
+      }
+
+      function parsePrimary() {
+        if (peek() === '(') {
+          consume();
+          const val = parseExpression();
+          if (peek() !== ')') throw new Error('Missing closing parenthesis');
+          consume();
+          return val;
+        }
+        const match = s.slice(pos).match(/^\d+(?:\.\d+)?/);
+        if (!match) throw new Error('Invalid token');
+        pos += match[0].length;
+        return Number(match[0]);
+      }
+
+      const result = parseExpression();
+      if (pos !== s.length || !Number.isFinite(result)) {
+        throw new Error('Unexpected trailing input');
+      }
+      return result;
+    }
+
+    function detectArithmeticTopic(cleanExpr) {
+      const hasAdd = cleanExpr.includes('+');
+      const hasSub = cleanExpr.slice(1).includes('-');
+      const hasMul = cleanExpr.includes('*');
+      const hasDiv = cleanExpr.includes('/');
+      const count = [hasAdd, hasSub, hasMul, hasDiv].filter(Boolean).length;
+      if (count > 1) return 'Basic Arithmetic — Mixed Operations (BODMAS)';
+      if (hasSub) return 'Basic Arithmetic Operations — Subtraction';
+      if (hasAdd) return 'Basic Arithmetic Operations — Addition';
+      if (hasMul) return 'Basic Arithmetic Operations — Multiplication';
+      if (hasDiv) return 'Basic Arithmetic Operations — Division';
+      return 'Basic Arithmetic Operations';
+    }
+
+    function formatNumberClean(num) {
+      return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(4)));
+    }
+
+    function localFallbackEvaluate(selectedSubject, question, studentAnswer, engineLabel = 'Smart Local Solver') {
+      const rawQ = String(question || '').trim();
+      const rawA = String(studentAnswer || '').trim();
+      const hasAns = rawA.length > 0;
+      const lowerQ = rawQ.toLowerCase();
+
+      // 1) Percentage pattern
+      const pctMatch = lowerQ.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|daripada)\s*(\d+(?:\.\d+)?)/);
+      if (pctMatch) {
+        const pct = Number(pctMatch[1]);
+        const whole = Number(pctMatch[2]);
+        const rightNum = (pct / 100) * whole;
+        const rightStr = formatNumberClean(rightNum);
+        return buildFallbackItem('Mathematics', 'Percentages & Ratios', rawQ, rawA, hasAns, rightStr,
+          `${pct}% of ${whole} = (${pct} ÷ 100) × ${whole} = ${rightStr}.`, engineLabel);
+      }
+
+      // 2) Linear equation pattern
+      const linMatch = lowerQ.replace(/\s+/g, '').match(/^(?:solve|kira|selesaikan)?(-?\d*)x([+-]\d+(?:\.\d+)?)?=(-?\d+(?:\.\d+)?)$/);
+      if (linMatch) {
+        const a = linMatch[1] === '' || linMatch[1] === '+' ? 1 : (linMatch[1] === '-' ? -1 : Number(linMatch[1]));
+        const b = linMatch[2] ? Number(linMatch[2]) : 0;
+        const rhs = Number(linMatch[3]);
+        if (a !== 0) {
+          const xVal = (rhs - b) / a;
+          const rightStr = formatNumberClean(xVal);
+          return buildFallbackItem('Mathematics', 'Linear Equations — Solving for x', rawQ, rawA, hasAns, `x = ${rightStr}`,
+            `Move ${b >= 0 ? b : '(' + b + ')'} to the other side: ${a}x = ${formatNumberClean(rhs - b)}. Divide by ${a} to get x = ${rightStr}.`, engineLabel);
+        }
+      }
+
+      // 3) Arithmetic parser
+      let candidate = lowerQ
+        .replace(/^(what is|calculate|solve|find|kira|selesaikan|berapa|jawapan bagi)\s+/i, '')
+        .replace(/[=?]+$/g, '')
+        .replace(/[×x]/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/\s+/g, '');
+
+      if (candidate && /^[0-9+\-*/().^]+$/.test(candidate) && /[+\-*/^]/.test(candidate)) {
+        try {
+          const computed = safeEvalArithmetic(candidate);
+          const rightStr = formatNumberClean(computed);
+          const topic = detectArithmeticTopic(candidate);
+          return buildFallbackItem('Mathematics', topic, rawQ, rawA, hasAns, rightStr,
+            `Evaluating ${candidate.replace(/\*/g, '×').replace(/\//g, '÷')} step-by-step gives ${rightStr}.`, engineLabel);
+        } catch (e) {}
+      }
+
+      // 4) Syllabus bank keyword match
+      const bankHit = SYLLABUS_BANK.find(entry => {
+        const subjMatches = selectedSubject === 'Auto-Detect' || entry.subject.toLowerCase() === selectedSubject.toLowerCase();
+        return subjMatches && entry.keywords.some(k => lowerQ.includes(k));
+      });
+      if (bankHit) {
+        return buildFallbackItem(bankHit.subject, bankHit.topic, rawQ, rawA, hasAns, bankHit.expected, bankHit.explanation, engineLabel);
+      }
+
+      // 5) Graceful offline fallback notice
+      const fallbackSubj = selectedSubject === 'Auto-Detect' ? 'General' : selectedSubject;
+      return {
+        detectedSubject: fallbackSubj,
+        topic: `${fallbackSubj} — Offline Check`,
+        question: rawQ || '(No question text)',
+        hasStudentAnswer: hasAns,
+        studentAnswer: rawA,
+        status: 'No Answer Given',
+        correctAnswer: 'Add a free Gemini API Key for full AI solving',
+        verdictHeadline: 'Question read! Add a Gemini API Key for full AI explanation.',
+        explanation: 'The text was read successfully offline. For complex word problems, essays, or full step-by-step answers, click "⚙️ AI Vision Key" to add a free Gemini API key.',
+        mastery: 'Developing',
+        engine: engineLabel
+      };
+    }
+
+    function buildFallbackItem(subject, topic, rawQ, rawA, hasAns, rightStr, explanation, engineLabel) {
+      if (!hasAns) {
+        return {
+          detectedSubject: subject,
+          topic,
+          question: rawQ,
+          hasStudentAnswer: false,
+          studentAnswer: '',
+          status: 'No Answer Given',
+          correctAnswer: rightStr,
+          verdictHeadline: `No answer written yet — the right answer is ${rightStr}.`,
+          explanation,
+          mastery: 'Developing',
+          engine: engineLabel
+        };
+      }
+
+      const normA = rawA.toLowerCase().replace(/^[a-z]\s*=\s*/, '').replace(/\s+/g, '');
+      const normR = rightStr.toLowerCase().replace(/^[a-z]\s*=\s*/, '').replace(/\s+/g, '');
+      const numA = Number(normA);
+      const numR = Number(normR);
+      let isCorrect = false;
+      if (!Number.isNaN(numA) && !Number.isNaN(numR) && normA !== '' && normR !== '') {
+        isCorrect = Math.abs(numA - numR) < 1e-6;
+      } else {
+        isCorrect = normA === normR || (normR.length >= 4 && (normA.includes(normR) || normR.includes(normA)));
+      }
+
+      return {
+        detectedSubject: subject,
+        topic,
+        question: rawQ,
+        hasStudentAnswer: true,
+        studentAnswer: rawA,
+        status: isCorrect ? 'Correct' : 'Wrong',
+        correctAnswer: rightStr,
+        verdictHeadline: isCorrect
+          ? `Correct! The right answer is ${rightStr}.`
+          : `Wrong! The right answer is ${rightStr}, not ${rawA}.`,
+        explanation,
+        mastery: isCorrect ? 'Proficient' : 'Needs Practice',
+        engine: engineLabel
+      };
+    }
+
+    // =========================================================================
+    // STUDENT CHECK FLOW — MANUAL INPUT
+    // =========================================================================
+    function switchInputTab(tab) {
+      const isSnap = tab === 'snap';
+      document.getElementById('tabManualBtn').classList.toggle('active', !isSnap);
+      document.getElementById('tabSnapBtn').classList.toggle('active', isSnap);
+      document.getElementById('manualInputPanel').classList.toggle('hidden', isSnap);
+      document.getElementById('snapInputPanel').classList.toggle('hidden', !isSnap);
+      if (isSnap) updateVisionEngineBadge();
+    }
+
+    async function checkManualHomework() {
+      const subject = document.getElementById('subjectSelect').value;
+      const question = document.getElementById('questionInput').value.trim();
+      const answer = document.getElementById('answerInput').value.trim();
+
+      if (!question) {
+        showToast('Please enter a question first (e.g. 3-1).', 'warn');
+        return;
+      }
+
+      const btn = document.getElementById('checkManualBtn');
+      const loader = document.getElementById('manualLoadingBox');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      loader.classList.remove('hidden');
+
+      let items = [];
+
+      try {
+        const promptText = `Subject selected: ${subject}
+Question: ${question}
+Student Answer: ${answer ? answer : '(NONE PROVIDED — teach the right answer)'}
+
+Evaluate strictly following the system rules. Remember: if wrong, explicitly contrast the right answer against the student's wrong answer in verdictHeadline.`;
+
+        const parsed = await callGeminiJson([{ text: promptText }], SYSTEM_PROMPT_EVAL, EVALUATION_RESPONSE_SCHEMA);
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+          items = parsed.items.map(it => ({ ...it, engine: 'Gemini AI' }));
+        } else {
+          throw new Error('No items returned');
+        }
+      } catch (err) {
+        items = [localFallbackEvaluate(subject, question, answer, 'Smart Local Solver')];
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        loader.classList.add('hidden');
+      }
+
+      renderAndLogEvaluations(items, 'Manual', 'Homework Check');
+    }
+
+    // =========================================================================
+    // SNAP / UPLOAD PHOTO FLOW (GEMINI VISION + AUTOMATIC TESSERACT.JS OCR FALLBACK)
+    // =========================================================================
+    function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image format'));
+          img.onload = () => {
+            const maxDim = 1600;
+            let width = img.naturalWidth || img.width;
+            let height = img.naturalHeight || img.height;
+            if (width > maxDim || height > maxDim) {
+              const scale = Math.min(maxDim / width, maxDim / height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+            resolve({
+              dataUrl,
+              base64: dataUrl.split(',')[1],
+              mimeType: 'image/jpeg'
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelected(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      await processSelectedPhotoFile(file);
+    }
+
+    async function processSelectedPhotoFile(file) {
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image photo (JPG, PNG, WEBP).', 'warn');
+        return;
+      }
+
+      try {
+        const compressed = await compressImageToBase64(file);
+        currentPhotoDataUrl = compressed.dataUrl;
+        currentPhotoBase64 = compressed.base64;
+        currentPhotoMime = compressed.mimeType;
+
+        document.getElementById('photoPreview').src = compressed.dataUrl;
+        document.getElementById('dropzoneEmptyState').classList.add('hidden');
+        document.getElementById('dropzonePreviewState').classList.remove('hidden');
+
+        await analyzeUploadedPhoto();
+      } catch (err) {
+        showToast('Could not load that image. Please try another photo.', 'err');
+      }
+    }
+
+    function clearSnapPhoto() {
+      currentPhotoBase64 = null;
+      currentPhotoDataUrl = null;
+      document.getElementById('photoInput').value = '';
+      document.getElementById('photoPreview').src = '';
+      document.getElementById('dropzonePreviewState').classList.add('hidden');
+      document.getElementById('dropzoneEmptyState').classList.remove('hidden');
+      document.getElementById('snapHintNote').value = '';
+      document.getElementById('snapQuestionOverride').value = '';
+      document.getElementById('snapAnswerOverride').value = '';
+    }
+
+    function parseOcrTextIntoPairs(rawText, qOverride, aOverride) {
+      if (qOverride) {
+        return [{ question: qOverride, answer: aOverride || '' }];
+      }
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map(l => l.replace(/[|]/g, '').trim())
+        .filter(l => l.length >= 2);
+
+      if (lines.length === 0) return [];
+
+      const pairs = [];
+      for (const line of lines) {
+        // Detect simple "question = answer" pattern (e.g. "3-1 = 4" or "5 + 2 = 7")
+        const eqMatch = line.match(/^([0-9+\-*/×x÷().\s]+?)\s*=\s*([0-9.\-]+)\s*$/);
+        if (eqMatch && eqMatch[1].trim() && eqMatch[2].trim()) {
+          pairs.push({ question: eqMatch[1].trim(), answer: eqMatch[2].trim() });
+          continue;
+        }
+        // Detect "Q: ... A: ..." or "Ans: ..."
+        const qaMatch = line.match(/^(?:q\d*[:.)]?\s*)?(.+?)\s+(?:ans(?:wer)?|jawapan)[:.]?\s*(.+)$/i);
+        if (qaMatch) {
+          pairs.push({ question: qaMatch[1].trim(), answer: qaMatch[2].trim() });
+          continue;
+        }
+        pairs.push({ question: line, answer: aOverride || '' });
+      }
+      // Limit to top 6 distinct lines so messy OCR pages stay clean
+      return pairs.slice(0, 6);
+    }
+
+    async function runOfflineOcrFallback(subject, qOverride, aOverride) {
+      const loadingTitle = document.getElementById('aiLoadingTitle');
+      const loadingSub = document.getElementById('aiLoadingSub');
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const progressBar = document.getElementById('ocrProgressBar');
+
+      progressWrap.classList.remove('hidden');
+      progressBar.style.width = '5%';
+      loadingTitle.textContent = 'Reading text from photo locally... 0%';
+      loadingSub.textContent = 'Using built-in Offline OCR (Tesseract.js). Add a free Gemini API Key for handwriting accuracy.';
+
+      if (qOverride) {
+        progressWrap.classList.add('hidden');
+        return [localFallbackEvaluate(subject, qOverride, aOverride, 'Offline OCR + Local Solver')];
+      }
+
+      if (typeof Tesseract === 'undefined' || !Tesseract.recognize) {
+        progressWrap.classList.add('hidden');
+        throw new Error('Offline OCR engine not loaded');
+      }
+
+      const result = await Tesseract.recognize(currentPhotoDataUrl, 'eng', {
+        logger: m => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            const pct = Math.round(m.progress * 100);
+            loadingTitle.textContent = `Reading text from photo locally... ${pct}%`;
+            progressBar.style.width = `${Math.max(5, pct)}%`;
+          }
+        }
+      });
+
+      progressWrap.classList.add('hidden');
+      const text = result?.data?.text || '';
+      const pairs = parseOcrTextIntoPairs(text, qOverride, aOverride);
+      if (pairs.length === 0) {
+        throw new Error('No readable text detected');
+      }
+      return pairs.map(p => localFallbackEvaluate(subject, p.question, p.answer, 'Offline OCR + Local Solver'));
+    }
+
+    async function analyzeUploadedPhoto() {
+      if (!currentPhotoBase64 || !currentPhotoDataUrl) {
+        showToast('Please snap or upload a homework image first.', 'warn');
+        return;
+      }
+
+      const subject = document.getElementById('subjectSelect').value;
+      const hintNote = document.getElementById('snapHintNote').value.trim();
+      const qOverride = document.getElementById('snapQuestionOverride').value.trim();
+      const aOverride = document.getElementById('snapAnswerOverride').value.trim();
+
+      const loadingBox = document.getElementById('aiLoadingBox');
+      const loadingTitle = document.getElementById('aiLoadingTitle');
+      const loadingSub = document.getElementById('aiLoadingSub');
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const rescanBtn = document.getElementById('rescanPhotoBtn');
+
+      loadingBox.classList.remove('hidden');
+      progressWrap.classList.add('hidden');
+      loadingTitle.textContent = 'Dr. Conan is scanning your photo...';
+      loadingSub.textContent = 'Detecting question text, written answers, right answers & syllabus topics.';
+      rescanBtn.disabled = true;
+      rescanBtn.classList.add('opacity-60');
+
+      let items = [];
+      let usedFallback = false;
+
+      // 1) Try Gemini Vision AI first
+      try {
+        const visionPrompt = `Carefully inspect this snapped/uploaded homework document image.
+Subject preference: ${subject}
+${hintNote ? `Extra student note: ${hintNote}` : ''}
+${qOverride ? `Optional question override (prioritize this if legible): ${qOverride}` : ''}
+${aOverride ? `Optional student answer override: ${aOverride}` : ''}
+
+Instructions:
+- Extract EVERY distinct question you can see in the image.
+- Check whether the image already contains a handwritten, typed, circled, underlined, or filled-in student answer for each question.
+- Grade Correct or Wrong, give the exact correctAnswer, and clearly explain.
+- State the exact subject and syllabus topic for every question.`;
+
+        const parts = [
+          { text: visionPrompt },
+          { inlineData: { mimeType: currentPhotoMime, data: currentPhotoBase64 } }
+        ];
+
+        const parsed = await callGeminiJson(parts, SYSTEM_PROMPT_EVAL, EVALUATION_RESPONSE_SCHEMA);
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+          items = parsed.items.map(it => ({ ...it, engine: 'Gemini Vision AI' }));
+        } else {
+          throw new Error('No items returned from Gemini Vision');
+        }
+      } catch (err) {
+        // 2) Automatically fall back to Offline OCR (Tesseract.js) in Chrome / no API key
+        usedFallback = true;
+        try {
+          items = await runOfflineOcrFallback(subject, qOverride, aOverride);
+          if (err.isAuthError || !getActiveApiKey()) {
+            showToast('Used Offline OCR! Click "⚙️ AI Vision Key" to add a free Gemini key for best accuracy.', 'info');
+          }
+        } catch (ocrErr) {
+          showToast('Could not read text clearly. Retake a brighter photo, type it under Optional, or add a Gemini API Key.', 'err');
+          loadingBox.classList.add('hidden');
+          rescanBtn.disabled = false;
+          rescanBtn.classList.remove('opacity-60');
+          return;
+        }
+      } finally {
+        loadingBox.classList.add('hidden');
+        progressWrap.classList.add('hidden');
+        rescanBtn.disabled = false;
+        rescanBtn.classList.remove('opacity-60');
+      }
+
+      renderAndLogEvaluations(items, 'Snap Photo', 'Photo Snap');
+      if (!usedFallback) {
+        showToast(`Gemini Vision checked ${items.length} question${items.length > 1 ? 's' : ''} from your photo!`, 'ok');
+      }
+    }
+
+    function initSnapDragDropAndPaste() {
+      const dropzone = document.getElementById('snapDropzone');
+      if (dropzone) {
+        ['dragenter', 'dragover'].forEach(evt => {
+          dropzone.addEventListener(evt, e => {
+            e.preventDefault();
+            dropzone.classList.add('dropzone-active');
+          });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+          dropzone.addEventListener(evt, e => {
+            e.preventDefault();
+            dropzone.classList.remove('dropzone-active');
+          });
+        });
+        dropzone.addEventListener('drop', e => {
+          const file = e.dataTransfer?.files?.[0];
+          if (file) processSelectedPhotoFile(file);
+        });
+      }
+
+      window.addEventListener('paste', e => {
+        if (!currentUser || currentUser.role !== 'student') return;
+        const items = e.clipboardData?.items || [];
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              switchInputTab('snap');
+              processSelectedPhotoFile(file);
+              break;
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDER RESULT CARDS & LOG TO GOOGLE SHEET
+    // =========================================================================
+    function renderAndLogEvaluations(items, inputMethod, eventType) {
+      const container = document.getElementById('reviewResults');
+      const nowTs = formatNowTimestamp();
+
+      if (items.length > 0) {
+        lastEvaluation = items[0];
+      }
+
+      const batchWrapper = document.createElement('div');
+      batchWrapper.className = 'space-y-2.5';
+
+      if (inputMethod === 'Snap Photo' && items.length > 1) {
+        const banner = document.createElement('div');
+        banner.className = 'px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800';
+        banner.textContent = `📸 Auto-Detected ${items.length} Questions from Your Photo`;
+        batchWrapper.appendChild(banner);
+      }
+
+      const logRecords = [];
+
+      items.forEach((it, idx) => {
+        const isCorrect = it.status === 'Correct';
+        const isWrong = it.status === 'Wrong';
+        const cardStyle = isCorrect
+          ? 'bg-emerald-50 border-emerald-300'
+          : isWrong
+          ? 'bg-rose-50 border-rose-300'
+          : 'bg-amber-50 border-amber-300';
+
+        const badgeLabel = isCorrect
+          ? '✅ Correct Answer'
+          : isWrong
+          ? '❌ Wrong Answer'
+          : '💡 No Answer Detected — Solution Provided';
+
+        const badgeColor = isCorrect
+          ? 'text-emerald-800'
+          : isWrong
+          ? 'text-rose-800'
+          : 'text-amber-900';
+
+        const studentDisplay = it.hasStudentAnswer && it.studentAnswer
+          ? escapeHtml(it.studentAnswer)
+          : '<em class="text-slate-500">None written / provided</em>';
+
+        const engineBadge = it.engine
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(it.engine)}</span>`
+          : '';
+
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl border space-y-2 shadow-sm ${cardStyle}`;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-sm ${badgeColor}">${badgeLabel}</span>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-sky-200 text-sky-900">
+                ${escapeHtml(it.detectedSubject)}
+              </span>
+              ${engineBadge}
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200 text-slate-600">
+                ${escapeHtml(inputMethod)}${items.length > 1 ? ` · #${idx + 1}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div class="text-sm font-bold text-slate-900">
+            ${escapeHtml(it.verdictHeadline)}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm bg-white/90 rounded-xl p-3 border border-slate-200/80">
+            <div><span class="text-slate-500 font-semibold">Question:</span><br><strong class="text-slate-900">${escapeHtml(it.question)}</strong></div>
+            <div><span class="text-slate-500 font-semibold">Student Answer:</span><br><strong class="${isWrong ? 'text-rose-700' : 'text-slate-900'}">${studentDisplay}</strong></div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-white border ${isWrong ? 'border-rose-200' : isCorrect ? 'border-emerald-200' : 'border-amber-200'} space-y-1.5">
+            <p class="text-sm font-extrabold text-emerald-800">
+              ✅ Right Answer: ${escapeHtml(it.correctAnswer)}
+            </p>
+            <p class="text-xs font-bold text-sky-900">
+              📚 Topic: ${escapeHtml(it.topic)}
+            </p>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              💡 <strong>Explanation:</strong> ${escapeHtml(it.explanation)}
+            </p>
+          </div>
+        `;
+        batchWrapper.appendChild(card);
+
+        logRecords.push({
+          timestamp: nowTs,
+          studentName: currentUser.name,
+          studentClass: currentUser.className,
+          role: currentUser.role,
+          type: eventType,
+          subject: it.detectedSubject || 'General',
+          topic: it.topic || 'General Topic',
+          inputMethod,
+          question: it.question,
+          answer: it.hasStudentAnswer ? (it.studentAnswer || '') : '(No answer given)',
+          rightAnswer: it.correctAnswer,
+          status: it.status,
+          mastery: it.mastery || (isCorrect ? 'Proficient' : isWrong ? 'Needs Practice' : 'Developing'),
+          feedback: `${it.verdictHeadline} | Explanation: ${it.explanation}`
+        });
+      });
+
+      container.prepend(batchWrapper);
+
+      addLogEntries(logRecords);
+      syncBatchToWebhook(logRecords);
+    }
+
+    // =========================================================================
+    // DR. CONAN SYLLABUS CHATBOX
+    // =========================================================================
+    async function sendChatMessage(event) {
+      event.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const chatBox = document.getElementById('chatMessages');
+      const sendBtn = document.getElementById('chatSendBtn');
+      const userBubble = document.createElement('div');
+      userBubble.className = 'p-3 rounded-xl bg-sky-600 text-white text-sm ml-6';
+      userBubble.innerHTML = `<strong>You:</strong> ${escapeHtml(text)}`;
+      chatBox.appendChild(userBubble);
+      input.value = '';
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      sendBtn.disabled = true;
+      const thinkingBubble = document.createElement('div');
+      thinkingBubble.className = 'p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-600 mr-6';
+      thinkingBubble.textContent = 'Dr. Conan is thinking...';
+      chatBox.appendChild(thinkingBubble);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      let replyData = null;
+      try {
+        const ctxText = lastEvaluation
+          ? `Latest checked question: "${lastEvaluation.question}" | Subject: ${lastEvaluation.detectedSubject} | Topic: ${lastEvaluation.topic} | Student Answer: "${lastEvaluation.studentAnswer || '(none)'}" | Right Answer: "${lastEvaluation.correctAnswer}" | Status: ${lastEvaluation.status}`
+          : 'No prior question checked yet.';
+
+        const chatSchema = {
+          type: 'OBJECT',
+          properties: {
+            subject: { type: 'STRING' },
+            topic: { type: 'STRING' },
+            rightAnswer: { type: 'STRING' },
+            reply: { type: 'STRING' }
+          },
+          required: ['subject', 'topic', 'rightAnswer', 'reply']
+        };
+
+        const chatSys = `You are Dr. Conan, a polite, encouraging Malaysian school tutor (MindaDetektif AI).
+If the student politely debates a mark or asks a follow-up question, explain clearly using syllabus facts, state the exact topic and right answer, and stay kind and firm on accuracy. Respond in the language the student uses (English or Bahasa Melayu).`;
+
+        replyData = await callGeminiJson(
+          [{ text: `${ctxText}\n\nStudent says: ${text}` }],
+          chatSys,
+          chatSchema
+        );
+      } catch (err) {
+        const fallback = lastEvaluation || localFallbackEvaluate(document.getElementById('subjectSelect').value, text, '');
+        replyData = {
+          subject: fallback.detectedSubject || 'General',
+          topic: fallback.topic || 'General Topic',
+          rightAnswer: fallback.correctAnswer || '',
+          reply: `Let's look at "${fallback.topic}": ${fallback.explanation} The right answer is "${fallback.correctAnswer}".`
+        };
+      } finally {
+        thinkingBubble.remove();
+        sendBtn.disabled = false;
+      }
+
+      const aiBubble = document.createElement('div');
+      aiBubble.className = 'p-3 rounded-xl bg-white/95 border border-sky-200 text-sm text-slate-800 mr-6 space-y-1';
+      aiBubble.innerHTML = `
+        <div><strong>Dr. Conan:</strong> ${escapeHtml(replyData.reply)}</div>
+        <div class="text-[11px] font-semibold text-sky-800">📚 ${escapeHtml(replyData.subject)} · ${escapeHtml(replyData.topic)}</div>
+      `;
+      chatBox.appendChild(aiBubble);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      const debateEntry = {
+        timestamp: formatNowTimestamp(),
+        studentName: currentUser.name,
+        studentClass: currentUser.className,
+        role: currentUser.role,
+        type: 'Chat Debate',
+        subject: replyData.subject,
+        topic: replyData.topic,
+        inputMethod: 'Chat Debate',
+        question: text,
+        answer: text,
+        rightAnswer: replyData.rightAnswer || '',
+        status: 'Debated',
+        mastery: 'Developing',
+        feedback: replyData.reply
+      };
+      addLogEntries([debateEntry]);
+      syncBatchToWebhook([debateEntry]);
+    }
+
+    // =========================================================================
+    // GOOGLE SHEET SYNC ENGINE
+    // =========================================================================
+    function addLogEntries(records) {
+      sessionLogs = [...records, ...sessionLogs].slice(0, 200);
+      saveJsonStorage(STORAGE_KEYS.LOGS, sessionLogs);
+      if (currentUser?.role === 'teacher') {
+        renderTeacherDashboard();
+      }
+    }
+
+    function buildAlignedSheetPayload(record) {
+      const timestamp = record.timestamp || formatNowTimestamp();
+      return {
+        timestamp,
+        studentName: record.studentName || '',
+        studentClass: record.studentClass || '',
+        role: record.role || '',
+        type: record.type || 'Event',
+        subject: record.subject || '',
+        topic: record.topic || '',
+        inputMethod: record.inputMethod || '',
+        question: record.question || '',
+        answer: record.answer || '',
+        rightAnswer: record.rightAnswer || '',
+        status: record.status || '',
+        mastery: record.mastery || '',
+        feedback: record.feedback || '',
+        columns: {
+          'timestamp': timestamp,
+          'student name': record.studentName || '',
+          'class': record.studentClass || '',
+          'role': record.role || '',
+          'event type': record.type || 'Event',
+          'subject': record.subject || '',
+          'topic': record.topic || '',
+          'input method': record.inputMethod || '',
+          'question': record.question || '',
+          'student answer': record.answer || '',
+          'right answer': record.rightAnswer || '',
+          'status': record.status || '',
+          'mastery': record.mastery || '',
+          'feedback': record.feedback || ''
+        }
+      };
+    }
+
+    async function syncBatchToWebhook(records) {
+      const url = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      const alignedItems = records.map(buildAlignedSheetPayload);
+
+      if (!url) {
+        pendingSyncQueue = [...pendingSyncQueue, ...alignedItems];
+        saveJsonStorage(STORAGE_KEYS.QUEUE, pendingSyncQueue);
+        updateQueueBadge();
+        setSyncBadge('Sheet Sync: Queued (No URL)', 'neutral');
+        setSyncDiagnostic('No Apps Script <code>/exec</code> URL configured yet. Records are safely saved locally in the queue.');
+        return;
+      }
+
+      if (!url.includes('/exec')) {
+        pendingSyncQueue = [...pendingSyncQueue, ...alignedItems];
+        saveJsonStorage(STORAGE_KEYS.QUEUE, pendingSyncQueue);
+        updateQueueBadge();
+        setSyncBadge('Sheet Sync: Invalid /exec URL', 'err');
+        setSyncDiagnostic('The URL must end with <code>/exec</code>.');
+        return;
+      }
+
+      setSyncBadge('Sheet Sync: Sending...', 'syncing');
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ items: alignedItems })
+        });
+        setSyncBadge(`Sheet Sync: Sent ✓ (${alignedItems.length})`, 'ok');
+        setSyncDiagnostic(`Sent <strong>${alignedItems.length}</strong> record(s) to your new Google Sheet backend.`);
+      } catch (err) {
+        pendingSyncQueue = [...pendingSyncQueue, ...alignedItems];
+        saveJsonStorage(STORAGE_KEYS.QUEUE, pendingSyncQueue);
+        updateQueueBadge();
+        setSyncBadge('Sheet Sync: Queued (Offline)', 'err');
+        setSyncDiagnostic(`Network error while sending to Google Sheet (${escapeHtml(err.message || 'failed')}).`);
+      }
+    }
+
+    async function retryQueuedSyncs() {
+      const url = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      if (!url || !url.includes('/exec')) {
+        showToast('Save a valid Apps Script /exec URL first.', 'warn');
+        return;
+      }
+      if (!pendingSyncQueue.length) {
+        showToast('Sync queue is already empty!', 'ok');
+        return;
+      }
+      const batch = [...pendingSyncQueue];
+      pendingSyncQueue = [];
+      saveJsonStorage(STORAGE_KEYS.QUEUE, pendingSyncQueue);
+      updateQueueBadge();
+      await syncBatchToWebhook(batch);
+      showToast(`Retried ${batch.length} queued record(s).`, 'ok');
+    }
+
+    async function testWebhookSync() {
+      const url = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      if (!url || !url.includes('/exec')) {
+        showToast('Paste your new Apps Script /exec URL and click Save first!', 'warn');
+        return;
+      }
+      const ping = {
+        timestamp: formatNowTimestamp(),
+        studentName: currentUser.name,
+        studentClass: currentUser.className,
+        role: currentUser.role,
+        type: 'Sync Test',
+        subject: 'System Check',
+        topic: 'New Google Sheet Verification',
+        inputMethod: 'Test',
+        question: 'Test connection from Teacher Portal',
+        answer: 'OK',
+        rightAnswer: 'Connected',
+        status: 'Tested',
+        mastery: 'Teacher',
+        feedback: 'Manual verification ping sent successfully.'
+      };
+      addLogEntries([ping]);
+      await syncBatchToWebhook([ping]);
+      showToast('Test ping sent! Check your new Google Sheet.', 'ok');
+    }
+
+    async function fetchLiveFromGoogleSheet() {
+      const url = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      if (!url || !url.includes('/exec')) {
+        showToast('Paste and save your new Apps Script /exec URL first.', 'warn');
+        return;
+      }
+      setSyncBadge('Fetching Live Sheet...', 'syncing');
+      try {
+        const res = await fetch(`${url}?format=json&limit=200`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.records)) {
+          throw new Error(data?.error || 'Unexpected response');
+        }
+        sessionLogs = data.records.map(r => ({
+          timestamp: r['Timestamp'] || '',
+          studentName: r['Student Name'] || '',
+          studentClass: r['Class'] || '',
+          role: r['Role'] || '',
+          type: r['Event Type'] || '',
+          subject: r['Subject'] || '',
+          topic: r['Topic'] || '',
+          inputMethod: r['Input Method'] || '',
+          question: r['Question'] || '',
+          answer: r['Student Answer'] || '',
+          rightAnswer: r['Right Answer'] || '',
+          status: r['Status'] || '',
+          mastery: r['Mastery'] || '',
+          feedback: r['Feedback'] || ''
+        }));
+        saveJsonStorage(STORAGE_KEYS.LOGS, sessionLogs);
+        renderTeacherDashboard();
+        setSyncBadge(`Live Sheet: ${sessionLogs.length} rows`, 'ok');
+        showToast(`Refreshed ${sessionLogs.length} rows from Google Sheet!`, 'ok');
+      } catch (err) {
+        setSyncBadge('Fetch Blocked — Open Sheet', 'neutral');
+        showToast('Open Live Web Monitor or Google Sheet to view all rows.', 'info');
+      }
+    }
+
+    // =========================================================================
+    // TEACHER PORTAL CONTROLS & DASHBOARD
+    // =========================================================================
+    function saveTeacherSheetConfig() {
+      const webhookVal = document.getElementById('teacherWebhookInput').value.trim();
+      const sheetVal = document.getElementById('teacherSheetInput').value.trim();
+
+      if (webhookVal && !webhookVal.includes('/exec')) {
+        showToast('Apps Script URL must end with /exec', 'warn');
+        return;
+      }
+
+      try {
+        if (webhookVal) localStorage.setItem(STORAGE_KEYS.WEBHOOK, webhookVal);
+        else localStorage.removeItem(STORAGE_KEYS.WEBHOOK);
+        if (sheetVal) localStorage.setItem(STORAGE_KEYS.SHEET, sheetVal);
+        else localStorage.removeItem(STORAGE_KEYS.SHEET);
+      } catch (e) {}
+
+      if (currentUser) {
+        currentUser.webhook = webhookVal;
+        currentUser.sheetUrl = sheetVal;
+      }
+
+      updateInviteLinkPreview();
+      showToast('Saved new Google Sheet connection & updated Student Invite Link!', 'ok');
+    }
+
+    function buildStudentInviteLink() {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      const webhookVal = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      const sheetVal = (currentUser?.sheetUrl || localStorage.getItem(STORAGE_KEYS.SHEET) || '').trim();
+      const includeKey = document.getElementById('includeKeyInInvite')?.checked;
+      const customKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+
+      const params = new URLSearchParams();
+      if (webhookVal) params.set('sync', webhookVal);
+      if (sheetVal) params.set('sheet', sheetVal);
+      if (includeKey && customKey) params.set('key', customKey);
+
+      return params.toString() ? `${base}?${params.toString()}` : base;
+    }
+
+    function updateInviteLinkPreview() {
+      const el = document.getElementById('inviteLinkPreview');
+      if (!el) return;
+      const webhookVal = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      const includeKey = document.getElementById('includeKeyInInvite')?.checked;
+      if (!webhookVal && !includeKey) {
+        el.textContent = 'Paste your /exec URL above to generate a Student Invite Link.';
+        return;
+      }
+      el.textContent = `Invite link ready (${buildStudentInviteLink().slice(0, 68)}...)`;
+    }
+
+    function copyStudentInviteLink() {
+      const link = buildStudentInviteLink();
+      if (link === `${window.location.origin}${window.location.pathname}`) {
+        showToast('Save your new Apps Script /exec URL first!', 'warn');
+        return;
+      }
+      copyTextToClipboard(link, 'Student Invite Link copied! Share it with your students.');
+    }
+
+    function openConfiguredSheet() {
+      const sheetUrl = (currentUser?.sheetUrl || localStorage.getItem(STORAGE_KEYS.SHEET) || '').trim();
+      if (sheetUrl) {
+        window.open(sheetUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        showToast('No new Google Sheet URL saved yet—opening sheets.new.', 'warn');
+        window.open('https://sheets.new', '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function openLiveWebMonitor() {
+      const webhookUrl = (currentUser?.webhook || localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+      if (!webhookUrl || !webhookUrl.includes('/exec')) {
+        showToast('Paste and save your Apps Script /exec URL first.', 'warn');
+        return;
+      }
+      window.open(webhookUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function setTeacherFilter(filter) {
+      currentTeacherFilter = filter;
+      const map = {
+        all: 'filterAllBtn',
+        login: 'filterLoginBtn',
+        homework: 'filterHomeworkBtn',
+        debate: 'filterDebateBtn'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle('active', key === filter);
+      });
+      renderTeacherDashboard();
+    }
+
+    function clearLocalSessionLogs() {
+      sessionLogs = [];
+      saveJsonStorage(STORAGE_KEYS.LOGS, sessionLogs);
+      renderTeacherDashboard();
+      showToast('Cleared local browser preview cache.', 'info');
+    }
+
+    function renderTeacherDashboard() {
+      const total = sessionLogs.length;
+      const logins = sessionLogs.filter(r => String(r.type || '').toLowerCase() === 'login').length;
+      const correct = sessionLogs.filter(r => r.status === 'Correct').length;
+      const wrong = sessionLogs.filter(r => r.status === 'Wrong').length;
+      const snaps = sessionLogs.filter(r => r.inputMethod === 'Snap Photo').length;
+      const debates = sessionLogs.filter(r => String(r.type || '').toLowerCase().includes('debate')).length;
+
+      document.getElementById('teacherStats').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-white/90 border border-sky-200"><div class="text-[11px] font-bold text-slate-500">TOTAL EVENTS</div><div class="text-2xl font-extrabold text-slate-900">${total}</div></div>
+        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[11px] font-bold text-sky-700">LOGINS 👤</div><div class="text-2xl font-extrabold text-sky-800">${logins}</div></div>
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] font-bold text-emerald-700">CORRECT ✅</div><div class="text-2xl font-extrabold text-emerald-800">${correct}</div></div>
+        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200"><div class="text-[11px] font-bold text-rose-700">WRONG ❌</div><div class="text-2xl font-extrabold text-rose-800">${wrong}</div></div>
+        <div class="p-3.5 rounded-xl bg-violet-50 border border-violet-200"><div class="text-[11px] font-bold text-violet-700">SNAPS 📸</div><div class="text-2xl font-extrabold text-violet-800">${snaps}</div></div>
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-bold text-amber-700">DEBATES 💬</div><div class="text-2xl font-extrabold text-amber-800">${debates}</div></div>
+      `;
+
+      let filtered = sessionLogs;
+      if (currentTeacherFilter === 'login') {
+        filtered = sessionLogs.filter(r => String(r.type || '').toLowerCase() === 'login');
+      } else if (currentTeacherFilter === 'homework') {
+        filtered = sessionLogs.filter(r => ['homework check', 'photo snap', 'submission'].includes(String(r.type || '').toLowerCase()));
+      } else if (currentTeacherFilter === 'debate') {
+        filtered = sessionLogs.filter(r => String(r.type || '').toLowerCase().includes('debate'));
+      }
+
+      const tbody = document.getElementById('teacherLogTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-500">No records matching this filter yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const badgeCls = r.status === 'Correct'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : r.status === 'Wrong'
+          ? 'bg-rose-100 text-rose-800 border-rose-300'
+          : r.status === 'No Answer Given'
+          ? 'bg-amber-100 text-amber-900 border-amber-300'
+          : r.status === 'Logged In'
+          ? 'bg-sky-100 text-sky-800 border-sky-300'
+          : 'bg-slate-100 text-slate-700 border-slate-300';
+
+        return `
+          <tr class="hover:bg-sky-50/50 align-top">
+            <td class="p-3 whitespace-nowrap text-[11px] text-slate-600">${escapeHtml(r.timestamp)}</td>
+            <td class="p-3"><strong class="text-slate-900">${escapeHtml(r.studentName)}</strong><div class="text-[11px] text-slate-500">${escapeHtml(r.studentClass)} · ${escapeHtml(r.role)}</div></td>
+            <td class="p-3 text-xs"><div class="font-semibold">${escapeHtml(r.type)}</div><div class="text-slate-500">${escapeHtml(r.inputMethod)}</div></td>
+            <td class="p-3 text-xs"><div class="font-bold text-slate-900">${escapeHtml(r.subject)}</div><div class="text-sky-800">${escapeHtml(r.topic)}</div></td>
+            <td class="p-3 text-xs max-w-[200px]">${escapeHtml(r.question)}</td>
+            <td class="p-3 text-xs max-w-[140px]">${escapeHtml(r.answer)}</td>
+            <td class="p-3 text-xs font-bold text-emerald-800 max-w-[160px]">${escapeHtml(r.rightAnswer || '')}</td>
+            <td class="p-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeCls}">${escapeHtml(r.status)}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportLogsCsv() {
+      if (!sessionLogs.length) {
+        showToast('No session logs to export yet.', 'warn');
+        return;
+      }
+      const headers = [
+        'Timestamp', 'Student Name', 'Class', 'Role', 'Event Type',
+        'Subject', 'Topic', 'Input Method', 'Question', 'Student Answer',
+        'Right Answer', 'Status', 'Mastery', 'Feedback'
+      ];
+      const escapeCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        headers.map(escapeCsv).join(','),
+        ...sessionLogs.map(r => [
+          r.timestamp, r.studentName, r.studentClass, r.role, r.type,
+          r.subject, r.topic, r.inputMethod, r.question, r.answer,
+          r.rightAnswer || '', r.status, r.mastery, r.feedback
+        ].map(escapeCsv).join(','))
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `mindadetektif-v2-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showToast(`Exported ${sessionLogs.length} rows to CSV!`, 'ok');
+    }
+
+    function copyQuickNote() {
+      const checklist = [
+        'MindaDetektif AI — New Google Sheet Setup',
+        '1. Open https://sheets.new',
+        '2. Extensions > Apps Script > paste Code.gs > Save',
+        '3. Run setupNewMindaDetektifSheet once (creates 5 formatted tabs + Dashboard)',
+        '4. Deploy > New deployment > Web app (Execute as: Me, Access: Anyone)',
+        '5. Copy /exec URL & Sheet URL into Teacher Portal and click Save'
+      ].join('\n');
+      copyTextToClipboard(checklist, 'Setup checklist copied!');
+    }
+
+    // =========================================================================
+    // AMBIENT STUDY MUSIC & THEME ENGINE
+    // =========================================================================
+    function changeStudyMode(mode) {
+      currentStudyMode = mode;
+      if (mode === 'interactive') startAmbientMusic();
+      else stopAmbientMusic();
+    }
+
+    function changeInstrument(inst) {
+      selectedInstrument = inst;
+      if (currentStudyMode === 'interactive') startAmbientMusic();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').textContent = isMuted ? '🔇 Muted' : '🔊 Sound On';
+    }
+
+    function startAmbientMusic() {
+      stopAmbientMusic();
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+      const preset = INSTRUMENT_PRESETS[selectedInstrument] || INSTRUMENT_PRESETS.piano;
+      let step = 0;
+
+      const triggerNote = () => {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        osc.type = preset.wave;
+        osc.frequency.value = preset.notes[step % preset.notes.length];
+        filter.type = 'lowpass';
+        filter.frequency.value = selectedInstrument === 'flute' ? 1100 : 1900;
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.exponentialRampToValueAtTime(preset.gain, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + preset.duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + preset.duration + 0.05);
+        step++;
+      };
+
+      triggerNote();
+      musicInterval = setInterval(triggerNote, preset.interval);
+    }
+
+    function stopAmbientMusic() {
+      clearInterval(musicInterval);
+      musicInterval = null;
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+    }
+
+    function applyTheme(theme) {
+      const safeTheme = THEME_DECOR[theme] ? theme : 'garden';
+      document.body.dataset.theme = safeTheme;
+
+      const themeSelect = document.getElementById('themeSelect');
+      if (themeSelect && themeSelect.value !== safeTheme) themeSelect.value = safeTheme;
+
+      const layer = document.getElementById('floatingLayer');
+      if (!layer) return;
+
+      const items = THEME_DECOR[safeTheme];
+      const positions = [
+        { top: '8%', left: '7%', size: '2.2rem', delay: '0s' },
+        { top: '18%', left: '84%', size: '2.5rem', delay: '1.2s' },
+        { top: '42%', left: '12%', size: '2rem', delay: '2.4s' },
+        { top: '56%', left: '88%', size: '2.3rem', delay: '3.1s' },
+        { top: '78%', left: '18%', size: '2.4rem', delay: '4.0s' },
+        { top: '84%', left: '76%', size: '2.1rem', delay: '5.2s' }
+      ];
+
+      layer.innerHTML = positions.map((pos, idx) => `
+        <span class="floating-item" style="top:${pos.top};left:${pos.left};font-size:${pos.size};animation-delay:${pos.delay};">
+          ${items[idx % items.length]}
+        </span>
+      `).join('');
+    }
+
+    // =========================================================================
+    // CHARACTER AVATARS
+    // =========================================================================
+    function initCharacterAvatars() {
+      const toDataUri = (svg) => 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+
+      const conanSvg = toDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="boyBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="100%" stop-color="#dbeafe"/>
+            </linearGradient>
+            <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="lensShine" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.25"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="220" rx="34" fill="url(#boyBg)"/>
+          <polygon points="34,42 38,52 48,56 38,60 34,70 30,60 20,56 30,52" fill="#f59e0b"/>
+          <polygon points="186,36 190,46 200,50 190,54 186,64 182,54 172,50 182,46" fill="#38bdf8"/>
+          <circle cx="176" cy="76" r="4" fill="#fbbf24"/>
+          <path d="M52 200 C54 156, 78 144, 110 144 C142 144, 166 156, 168 200 Z" fill="#1e3a8a" stroke="#0f172a" stroke-width="4"/>
+          <polygon points="94,146 110,174 126,146" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M84 146 L110,174 L94 182 L76 152 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M136 146 L110,174 L126,182 L144 152 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="2.5"/>
+          <polygon points="110,162 96,154 96,170" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="110,162 124,154 124,170" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="110" cy="162" r="4.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <rect x="98" y="132" width="24" height="20" rx="8" fill="#fde6d2" stroke="#7c4a32" stroke-width="3"/>
+          <circle cx="58" cy="108" r="10" fill="#fde6d2" stroke="#7c4a32" stroke-width="3.5"/>
+          <circle cx="162" cy="108" r="10" fill="#fde6d2" stroke="#7c4a32" stroke-width="3.5"/>
+          <ellipse cx="110" cy="104" rx="48" ry="44" fill="#ffe8d6" stroke="#7c4a32" stroke-width="3.5"/>
+          <path d="M58 100 C54 62, 74 36, 112 36 C150 36, 168 62, 162 100 C156 84, 146 72, 134 68 L138 82 C126 70, 112 66, 98 68 L104 82 C90 72, 76 74, 66 86 Z" fill="url(#hairGrad)" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M88 46 L96 30 L108 42" fill="#1e293b" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="89" cy="106" rx="7.5" ry="9" fill="#0f172a"/>
+          <ellipse cx="131" cy="106" rx="7.5" ry="9" fill="#0f172a"/>
+          <circle cx="92" cy="102" r="3" fill="#ffffff"/>
+          <circle cx="134" cy="102" r="3" fill="#ffffff"/>
+          <path d="M76 90 Q89 84 100 90" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M120 90 Q131 84 144 90" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="89" cy="106" r="17" fill="url(#lensShine)" stroke="#0f172a" stroke-width="3.8"/>
+          <circle cx="131" cy="106" r="17" fill="url(#lensShine)" stroke="#0f172a" stroke-width="3.8"/>
+          <line x1="106" y1="106" x2="114" y2="106" stroke="#0f172a" stroke-width="3.8"/>
+          <line x1="72" y1="104" x2="60" y2="100" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="148" y1="104" x2="160" y2="100" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M79 97 L87 95" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M121 97 L129 95" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M98 128 Q110 137 124 126" fill="none" stroke="#7c4a32" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="73" cy="122" rx="6" ry="3.5" fill="#fda4af" opacity="0.55"/>
+          <ellipse cx="147" cy="122" rx="6" ry="3.5" fill="#fda4af" opacity="0.55"/>
+          <line x1="162" y1="154" x2="178" y2="180" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="154" cy="140" r="14" fill="#bae6fd" fill-opacity="0.8" stroke="#0f172a" stroke-width="3.8"/>
+          <path d="M146 133 A9 9 0 0 1 156 130" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="44" y="182" width="132" height="30" rx="12" fill="#fef3c7" stroke="#1e3a8a" stroke-width="3"/>
+          <text x="110" y="203" text-anchor="middle" font-size="15" font-weight="800" font-family="system-ui, sans-serif" fill="#1e3a8a">DR. CONAN</text>
+        </svg>
+      `);
+
+      const schoolBagSvg = toDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="22" fill="#e0f2fe"/>
+          <path d="M44 30 C44 14, 76 14, 76 30" fill="none" stroke="#5b21b6" stroke-width="7" stroke-linecap="round"/>
+          <rect x="18" y="60" width="14" height="32" rx="6" fill="#a78bfa" stroke="#4c1d95" stroke-width="3"/>
+          <rect x="88" y="60" width="14" height="32" rx="6" fill="#a78bfa" stroke="#4c1d95" stroke-width="3"/>
+          <rect x="28" y="30" width="64" height="72" rx="18" fill="#8b5cf6" stroke="#4c1d95" stroke-width="4"/>
+          <path d="M28 48 C28 34, 92 34, 92 48 L92 58 Q60 70 28 58 Z" fill="#c4b5fd" stroke="#4c1d95" stroke-width="3.5"/>
+          <rect x="38" y="68" width="44" height="24" rx="8" fill="#ddd6fe" stroke="#4c1d95" stroke-width="3"/>
+          <line x1="44" y1="76" x2="76" y2="76" stroke="#5b21b6" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="60" cy="60" r="6" fill="#fbbf24" stroke="#92400e" stroke-width="2.5"/>
+        </svg>
+      `);
+
+      const whiteboardSvg = toDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="22" fill="#e0f2fe"/>
+          <line x1="36" y1="84" x2="26" y2="108" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+          <line x1="84" y1="84" x2="94" y2="108" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+          <line x1="60" y1="84" x2="60" y2="106" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+          <rect x="16" y="22" width="88" height="62" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="6"/>
+          <rect x="28" y="81" width="64" height="7" rx="3.5" fill="#94a3b8"/>
+          <rect x="38" y="77" width="14" height="5" rx="2" fill="#ef4444"/>
+          <rect x="58" y="77" width="14" height="5" rx="2" fill="#2563eb"/>
+          <line x1="28" y1="38" x2="68" y2="38" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+          <line x1="28" y1="50" x2="60" y2="50" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="28" y1="62" x2="72" y2="62" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round"/>
+          <text x="84" y="54" text-anchor="middle" font-size="20" font-weight="800" font-family="system-ui, sans-serif" fill="#059669">A+</text>
+        </svg>
+      `);
+
+      const setSrc = (id, src) => {
+        const el = document.getElementById(id);
+        if (el) el.src = src;
+      };
+
+      setSrc('conanAvatarImg', conanSvg);
+      setSrc('headerConanImg', conanSvg);
+      setSrc('studentIconImg', schoolBagSvg);
+      setSrc('teacherIconImg', whiteboardSvg);
+    }
+
+    // Boot application
+    initCharacterAvatars();
+    initSavedSheetUrls();
+    initSnapDragDropAndPaste();
+    applyTheme('garden');
+  </script>
+</body>
+</html>
